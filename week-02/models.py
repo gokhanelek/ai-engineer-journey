@@ -1,18 +1,10 @@
-from dataclasses import dataclass
+from pydantic import BaseModel
 
 
-@dataclass
-class Note:
+class Note(BaseModel):
     id: int
     text: str
     pinned: bool = False
-
-    @classmethod
-    def from_dict(cls, data: dict) -> "Note":
-        return cls(id=data["id"], text=data["text"], pinned=data.get("pinned", False))
-
-    def to_dict(self) -> dict:
-        return {"id": self.id, "text": self.text, "pinned": self.pinned}
 
     @property
     def preview(self) -> str:
