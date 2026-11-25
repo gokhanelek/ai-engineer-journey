@@ -29,9 +29,8 @@ def safe_int(value: str | int, default: int = 0) -> int:
         return default
 
 
-
 def search_notes(notes: list[dict], term: str) -> list[dict]:
-    term = term.lower()  
+    term = term.lower()
     return [note for note in notes if term in note["text"].lower()]
 
 
@@ -62,3 +61,7 @@ def note_stats(notes: list[dict]) -> dict:
 
 def format_note(note: dict) -> str:
     return f"{note['id']:>5} | {note['text']}"
+
+
+def get_note(id: int, notes: list[dict]) -> dict:
+    return [note for note in notes if note["id"] == id]

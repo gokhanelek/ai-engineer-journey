@@ -11,6 +11,6 @@ def load_json(filename: str | Path) -> list:
     return data
 
 
-def save_json(data: dict, filename: str | Path) -> None:
+def save_json(data: list[dict], filename: str | Path) -> None:
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
