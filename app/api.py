@@ -1,6 +1,8 @@
-from fastapi import FastAPI, HTTPException, status
+import asyncio
+import time
 from pathlib import Path
 
+from fastapi import FastAPI, HTTPException, status
 from models import Note, NoteCreate
 from notes import add_note
 from storage import load_json, save_json
@@ -49,3 +51,23 @@ def delete_note(note_id: int) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     notes.remove(first_even)
     save_json(notes, NOTES_FILE)
+
+
+@app.get("/ping")
+async def ping() -> dict:
+    return {"pong": True}
+
+
+@app.get("/slow-blocking")
+async def slow_blocking() -> None:
+    time.sleep(5)
+
+
+@app.get("/slow-async")
+async def slow_async() -> None:
+    await asyncio.sleep(5)
+
+
+@app.get("/slow-async")
+def slow_sync() -> None:
+    time.sleep(5)
