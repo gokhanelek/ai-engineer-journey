@@ -1,14 +1,27 @@
 import asyncio
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 from config import settings
-from fastapi import FastAPI, HTTPException, status
+from external import fetch_user
+from fastapi import FastAPI, HTTPException, Request, status
 from models import Note, NoteCreate, NoteOut
 from notes import add_note
 from storage import load_json, save_json
 
-app = FastAPI(title="Notes API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # açılış: yield'den önce
+    app.state.http_client = httpx.AsyncClient(timeout=0.001)
+    yield
+    # kapanış: yield'den sonra
+    await app.state.http_client.aclose()
+
+
+app = FastAPI(title="Notes API", lifespan=lifespan)
 
 NOTES_FILE = Path(__file__).parent.parent / settings.notes_file
 
@@ -70,3 +83,19 @@ async def slow_async() -> None:
 @app.get("/slow-sync")
 def slow_sync() -> None:
     time.sleep(5)
+
+
+@app.get("/users/{user_id}")
+async def get_user(user_id: int, request: Request) -> dict:
+    client: httpx.AsyncClient = request.app.state.http_client
+    try:
+        user = await fetch_user(client, user_id)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == status.HTTP_404_NOT_FOUND:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND) from exc
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY) from exc
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=status.HTTP_504_GATEWAY_TIMEOUT) from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY) from exc
+    return user

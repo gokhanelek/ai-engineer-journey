@@ -1,3 +1,5 @@
+from typing import Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -21,3 +23,30 @@ class NoteCreate(BaseModel):
 class NoteOut(BaseModel):
     id: int = Field(gt=0)
     text: str = Field(min_length=1, max_length=500)
+
+
+class Address(BaseModel):
+    street: str = Field(min_length=1, max_length=500)
+    suite: str = Field(min_length=1, max_length=500)
+    city: str = Field(min_length=1, max_length=500)
+    zipcode: str = Field(min_length=1, max_length=500)
+
+
+class Company(BaseModel):
+    name: str
+    catchPhrase: str
+    bs: str
+
+
+class UserResponse(BaseModel):
+    id: int
+    name: str
+    username: str
+    email: str
+    phone: str | None = None
+    website: str | None = None
+    address: dict | None = None
+    company: dict | None = None
+
+    class Config:
+        extra = "ignore"
