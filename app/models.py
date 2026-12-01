@@ -16,3 +16,8 @@ class Note(BaseModel):
 
 class NoteCreate(BaseModel):
     text: str = Field(min_length=1, max_length=500)
+
+
+class NoteOut(BaseModel):
+    id: int = Field(gt=0)
+    text: str = Field(min_length=1, max_length=500)

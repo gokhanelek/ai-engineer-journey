@@ -2,14 +2,15 @@ import asyncio
 import time
 from pathlib import Path
 
+from config import settings
 from fastapi import FastAPI, HTTPException, status
-from models import Note, NoteCreate
+from models import Note, NoteCreate, NoteOut
 from notes import add_note
 from storage import load_json, save_json
 
 app = FastAPI(title="Notes API")
 
-NOTES_FILE = Path(__file__).parent.parent / "notes.json"
+NOTES_FILE = Path(__file__).parent.parent / settings.notes_file
 
 
 @app.get("/health")
@@ -20,17 +21,15 @@ def health() -> dict:
 @app.get("/notes")
 def get_notes() -> list[Note]:
     notes = load_json(NOTES_FILE)
-    if not notes:
-        return []
     return notes
 
 
-@app.post("/notes", status_code=201)
-def create_note(payload: NoteCreate) -> Note:
+@app.post("/notes", response_model=NoteOut, status_code=201)
+def create_note(payload: NoteCreate):
     notes = load_json(NOTES_FILE)
     note = add_note(notes, payload.text)
     save_json(notes, NOTES_FILE)
-    return Note.model_validate(note)
+    return note
 
 
 @app.get("/notes/{note_id}")
@@ -68,6 +67,6 @@ async def slow_async() -> None:
     await asyncio.sleep(5)
 
 
-@app.get("/slow-async")
+@app.get("/slow-sync")
 def slow_sync() -> None:
     time.sleep(5)
