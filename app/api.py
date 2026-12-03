@@ -19,8 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def lifespan(app: FastAPI):
     # açılış: yield'den önce
     app.state.http_client = httpx.AsyncClient(timeout=settings.timeout)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
     yield
     # kapanış: yield'den sonra
     await engine.dispose()
