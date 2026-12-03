@@ -2,22 +2,28 @@ import asyncio
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
 import httpx
 from config import settings
+from db.models import Base, NoteRow
+from db.repository import create_note, delete_note, list_notes
+from db.session import engine, get_session
 from external import fetch_user
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from models import Note, NoteCreate, NoteOut
-from notes import add_note
-from storage import load_json, save_json
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # açılış: yield'den önce
-    app.state.http_client = httpx.AsyncClient(timeout=0.001)
+    app.state.http_client = httpx.AsyncClient(timeout=settings.timeout)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
     yield
     # kapanış: yield'den sonra
+    await engine.dispose()
     await app.state.http_client.aclose()
 
 
@@ -31,38 +37,37 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@app.get("/notes")
-def get_notes() -> list[Note]:
-    notes = load_json(NOTES_FILE)
-    return notes
+@app.get("/notes", response_model=list[NoteOut])
+async def get_notes(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> list[NoteRow]:
+    return await list_notes(session)
 
 
 @app.post("/notes", response_model=NoteOut, status_code=201)
-def create_note(payload: NoteCreate):
-    notes = load_json(NOTES_FILE)
-    note = add_note(notes, payload.text)
-    save_json(notes, NOTES_FILE)
+async def add_note(
+    session: Annotated[AsyncSession, Depends(get_session)], payload: NoteCreate
+):
+    note = await create_note(session, payload.text)
     return note
 
 
 @app.get("/notes/{note_id}")
-def get_note(note_id: int) -> Note:
-    notes = load_json(NOTES_FILE)
-    first_even = next((n for n in notes if n["id"] == note_id), None)
-    if first_even is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-
-    return Note.model_validate(first_even)
+async def get_note(
+    session: Annotated[AsyncSession, Depends(get_session)], note_id: int
+) -> Note:
+    result = await get_note(session, note_id)
+    return Note.model_validate(result)
 
 
 @app.delete("/notes/{note_id}", status_code=204)
-def delete_note(note_id: int) -> None:
-    notes = load_json(NOTES_FILE)
-    first_even = next((n for n in notes if n["id"] == note_id), None)
-    if first_even is None:
+async def remove_note(
+    session: Annotated[AsyncSession, Depends(get_session)], note_id: int
+) -> None:
+    rowcount = await delete_note(session, note_id)
+
+    if rowcount == 0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    notes.remove(first_even)
-    save_json(notes, NOTES_FILE)
 
 
 @app.get("/ping")

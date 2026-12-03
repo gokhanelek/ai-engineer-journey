@@ -1,12 +1,11 @@
-import api
 import pytest
+from api import app
 from fastapi.testclient import TestClient
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(api, "NOTES_FILE", tmp_path / "notes.json")
-    return TestClient(api.app)
+def client(setup_clean_db) -> TestClient:
+    return TestClient(app)
 
 
 def test_create_note_returns_201(client):
@@ -34,10 +33,10 @@ def test_create_note_text_empty_return_status_code_422(client):
     assert response.status_code == 422
 
 
-
 def test_delete_note_when_getting_404_error(client):
     response = client.delete("/notes/999")
     assert response.status_code == 404
+
 
 def test_get_notes_returns_empty_list_at_start(client):
     response = client.get("/notes")
