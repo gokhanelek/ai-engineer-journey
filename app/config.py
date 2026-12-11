@@ -5,7 +5,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     json_api: str
-    notes_file: str = "notes.json"
     openrouter_api_key: str | None = None
     database_url: str = ""
     timeout: float

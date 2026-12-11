@@ -1,5 +1,4 @@
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Annotated
 
 import httpx
@@ -24,8 +23,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Notes API", lifespan=lifespan)
-
-NOTES_FILE = Path(__file__).parent.parent / settings.notes_file
 
 
 @app.get("/health")
