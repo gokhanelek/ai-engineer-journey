@@ -37,9 +37,9 @@ or `5` to search for a note.
 ### Running the server
 - Run the following command from the project root:
 
-\`\`\`powershell
+```powershell
 uv run fastapi dev app/api.py
-\`\`\`
+```
 
 ### Endpoints
 | Method | Path | Description |
