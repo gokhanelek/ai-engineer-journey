@@ -1,0 +1,10 @@
+.git
+.venv
+.vscode
+**/__pycache__
+.pytest_cache
+.env
+*.db
+tests
+week-01
+week-02
