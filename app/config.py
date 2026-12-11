@@ -6,9 +6,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     json_api: str
     notes_file: str = "notes.json"
-    openai_api_key: str | None = None
+    openrouter_api_key: str | None = None
     database_url: str = ""
     timeout: float
+    openrouter_api: str
+    llm_model: str
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).parent.parent / ".env",
