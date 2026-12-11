@@ -1,5 +1,3 @@
-import asyncio
-import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, status
@@ -12,6 +10,14 @@ app = FastAPI(title="Notes API")
 NOTES_FILE = Path(__file__).parent.parent / "notes.json"
 
 
+def find_note(notes: list[dict], note_id: int) -> dict:
+    """Return the note with the given id, or raise 404 if it does not exist."""
+    note = next((n for n in notes if n["id"] == note_id), None)
+    if note is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    return note
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
@@ -19,10 +25,7 @@ def health() -> dict:
 
 @app.get("/notes")
 def get_notes() -> list[Note]:
-    notes = load_json(NOTES_FILE)
-    if not notes:
-        return []
-    return notes
+    return load_json(NOTES_FILE)
 
 
 @app.post("/notes", status_code=201)
@@ -36,38 +39,12 @@ def create_note(payload: NoteCreate) -> Note:
 @app.get("/notes/{note_id}")
 def get_note(note_id: int) -> Note:
     notes = load_json(NOTES_FILE)
-    first_even = next((n for n in notes if n["id"] == note_id), None)
-    if first_even is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-
-    return Note.model_validate(first_even)
+    return Note.model_validate(find_note(notes, note_id))
 
 
 @app.delete("/notes/{note_id}", status_code=204)
 def delete_note(note_id: int) -> None:
     notes = load_json(NOTES_FILE)
-    first_even = next((n for n in notes if n["id"] == note_id), None)
-    if first_even is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    notes.remove(first_even)
+    notes.remove(find_note(notes, note_id))
     save_json(notes, NOTES_FILE)
 
-
-@app.get("/ping")
-async def ping() -> dict:
-    return {"pong": True}
-
-
-@app.get("/slow-blocking")
-async def slow_blocking() -> None:
-    time.sleep(5)
-
-
-@app.get("/slow-async")
-async def slow_async() -> None:
-    await asyncio.sleep(5)
-
-
-@app.get("/slow-async")
-def slow_sync() -> None:
-    time.sleep(5)
