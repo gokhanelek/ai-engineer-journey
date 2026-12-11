@@ -5,11 +5,11 @@ from typing import Annotated
 import httpx
 from config import settings
 from db.models import Base, NoteRow
-from db.repository import create_note, delete_note, list_notes
+from db.repository import create_note, delete_note, get_note, list_notes
 from db.session import engine, get_session
 from external import fetch_user
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from models import Note, NoteCreate, NoteOut
+from models import NoteCreate, NoteOut
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -48,12 +48,14 @@ async def add_note(
     return note
 
 
-@app.get("/notes/{note_id}")
-async def get_note(
+@app.get("/notes/{note_id}", response_model=NoteOut)
+async def read_note(
     session: Annotated[AsyncSession, Depends(get_session)], note_id: int
-) -> Note:
-    result = await get_note(session, note_id)
-    return Note.model_validate(result)
+) -> NoteRow:
+    note = await get_note(session, note_id)
+    if note is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    return note
 
 
 @app.delete("/notes/{note_id}", status_code=204)

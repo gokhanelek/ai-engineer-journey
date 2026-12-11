@@ -42,3 +42,15 @@ def test_get_notes_returns_empty_list_at_start(client):
     response = client.get("/notes")
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_get_note_returns_created_note(client):
+    created = client.post("/notes", json={"text": "Süt al"}).json()
+    response = client.get(f"/notes/{created['id']}")
+    assert response.status_code == 200
+    assert response.json() == created
+
+
+def test_get_note_returns_404_when_missing(client):
+    response = client.get("/notes/999")
+    assert response.status_code == 404
