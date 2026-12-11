@@ -1,5 +1,3 @@
-import asyncio
-import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -66,26 +64,6 @@ async def remove_note(
 
     if rowcount == 0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-
-
-@app.get("/ping")
-async def ping() -> dict:
-    return {"pong": True}
-
-
-@app.get("/slow-blocking")
-async def slow_blocking() -> None:
-    time.sleep(5)
-
-
-@app.get("/slow-async")
-async def slow_async() -> None:
-    await asyncio.sleep(5)
-
-
-@app.get("/slow-sync")
-def slow_sync() -> None:
-    time.sleep(5)
 
 
 @app.get("/users/{user_id}")
